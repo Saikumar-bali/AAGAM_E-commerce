@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AAGAM — Customer shop home, "The Day Book" (UX proposal 2026-11-30)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* proposed tokens — see proposal.md §6 */
+  --paper:#FBF7EE; --slip:#FFFDF7; --rule:#E0D8C6; --rule-strong:#C9BFA8;
+  --ink:#151C18; --ink-2:#4A544D; --ink-3:#606B64;
+  --green:#0B6B52; --green-deep:#084D3C; --tint:#DCEBE2;
+  --stamp:#B3341F; --amber:#8A5A00; --focus:#1D4ED8;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --serif:"Fraunces","Iowan Old Style",Georgia,"Times New Roman",serif;
+  /* shipped palette, quoted from the app for the "current" column */
+  --c-primary:#0F766E; --c-brand-green:#0C7659; --c-text:#0F172A; --c-text-2:#64748B;
+  --c-muted:#94A3B8; --c-border:#E2E8F0; --c-danger:#DC2626; --c-mint:#E6FFFA; --c-tint-bg:#F0FDFA;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#EDEAE2;color:var(--ink);font:400 16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,p,ul,ol,dl,dd,figure{margin:0}
+code{font:600 12px/1.4 var(--mono);background:#F1EADA;border-radius:3px;padding:1px 4px;color:#5B5346}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:3px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.page{max-width:1300px;margin:0 auto;padding:44px 28px 96px}
+.doc-eyebrow{font:600 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.doc-eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--green)}
+h1{font-family:var(--serif);font-weight:600;letter-spacing:-.02em;font-size:clamp(30px,4.4vw,50px);line-height:1.04;margin:14px 0 6px;max-width:22ch}
+h1 em{font-style:normal;color:var(--green)}
+.doc-lede{max-width:74ch;color:var(--ink-2);font-size:17px;margin-top:14px}
+.doc-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.tag{font:600 11px/1 var(--mono);letter-spacing:.04em;padding:7px 11px;border-radius:999px;border:1px solid var(--rule-strong);background:var(--paper);color:var(--ink-2)}
+.tag--green{border-color:#B7D2C6;background:#EAF2EC;color:var(--green-deep)}
+.tag--stamp{border-color:#E3BCB4;background:#FBEEEB;color:var(--stamp)}
+/* ---- state switcher (pure CSS radios, no script) ---- */
+.state-radio{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.statebar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:34px 0 26px;padding:10px 12px;background:var(--paper);border:1px solid var(--rule-strong);border-radius:14px}
+.statebar .sb-label{font:600 10px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin:0 10px 0 4px}
+.statebar label{cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:9px;border:1px solid transparent;font:600 13px/1 var(--sans);color:var(--ink-2);transition:background .16s ease,color .16s ease}
+.statebar label:hover{background:#F1EADA}
+.statebar label .k{font:600 10px var(--mono);color:var(--ink-3)}
+#st-default:checked~.statebar label[for=st-default],
+#st-loading:checked~.statebar label[for=st-loading],
+#st-empty:checked~.statebar label[for=st-empty],
+#st-error:checked~.statebar label[for=st-error],
+#st-offline:checked~.statebar label[for=st-offline]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#st-default:checked~.statebar label[for=st-default] .k,
+#st-loading:checked~.statebar label[for=st-loading] .k,
+#st-empty:checked~.statebar label[for=st-empty] .k,
+#st-error:checked~.statebar label[for=st-error] .k,
+#st-offline:checked~.statebar label[for=st-offline] .k{color:#B9C4BD}
+#st-default:focus-visible~.statebar label[for=st-default],
+#st-loading:focus-visible~.statebar label[for=st-loading],
+#st-empty:focus-visible~.statebar label[for=st-empty],
+#st-error:focus-visible~.statebar label[for=st-error],
+#st-offline:focus-visible~.statebar label[for=st-offline]{outline:3px solid var(--focus);outline-offset:2px}
+#st-default:checked~.compare .stage:not([data-state=default]),
+#st-loading:checked~.compare .stage:not([data-state=loading]),
+#st-empty:checked~.compare .stage:not([data-state=empty]),
+#st-error:checked~.compare .stage:not([data-state=error]),
+#st-offline:checked~.compare .stage:not([data-state=offline]){display:none}
+/* ---- compare layout + device frame ---- */
+.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:44px;align-items:start}
+@media (max-width:960px){.compare{grid-template-columns:minmax(0,1fr);gap:56px}}
+.col{min-width:0}
+.col-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:10px;margin-bottom:18px;border-bottom:2px solid var(--ink)}
+.col-head h2{font-family:var(--serif);font-weight:600;font-size:24px;letter-spacing:-.01em}
+.col-head .src{font:600 11px/1.4 var(--mono);color:var(--ink-3)}
+.col--current .col-head{border-bottom-color:#B9B3A4}
+.col--proposed .col-head h2{color:var(--green-deep)}
+.device-wrap{display:flex;justify-content:center}
+.device{position:relative;width:360px;max-width:100%;background:#fff;border:1px solid #22282A;border-radius:26px;overflow:hidden;box-shadow:0 24px 48px -28px rgba(20,28,24,.45)}
+.statusbar{height:26px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font:600 11px/1 var(--sans);color:#0F172A;background:#fff;position:relative;z-index:7}
+.statusbar .glyphs{display:flex;align-items:center;gap:5px;color:#0F172A}
+.screen{min-height:640px;position:relative;background:#fff}
+.fold{position:absolute;left:0;right:0;top:640px;height:0;border-top:2px dashed var(--stamp);pointer-events:none;z-index:8}
+.fold span{position:absolute;right:10px;top:-11px;background:var(--stamp);color:#fff;font:600 9px/1 var(--mono);letter-spacing:.06em;padding:4px 7px;border-radius:4px}
+.pin{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--stamp);color:#fff;font:600 10px/1 var(--mono);vertical-align:top;margin-left:4px;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.pin--on-dark{box-shadow:0 0 0 2px rgba(12,118,89,.9)}
+.caption{margin-top:16px;font-size:13px;line-height:1.55;color:var(--ink-2)}
+.caption strong{color:var(--ink)}
+.caption ul{margin:8px 0 0;padding-left:18px}
+.caption li{margin:4px 0}
+/* ---- CURRENT screen: faithful reconstruction of ShopScreen.tsx ---- */
+.c-app{background:#fff;color:var(--c-text);font-family:var(--sans);padding-bottom:8px}
+.c-pad{padding:0 16px}
+.c-header{padding-top:14px;padding-bottom:6px}
+.c-brandrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.c-brand{display:flex;align-items:center;gap:8px}
+.c-mark{width:26px;height:26px;border-radius:8px;background:var(--c-primary);color:#fff;display:flex;align-items:center;justify-content:center;font:600 13px/1 var(--sans)}
+.c-wordmark{font:600 18px/1 var(--sans);letter-spacing:.02em;color:var(--c-text)}
+.c-wordmark small{display:block;font:500 8px/1 var(--sans);letter-spacing:.22em;color:var(--c-text-2);margin-top:3px}
+.c-iconbtn{width:46px;height:46px;border-radius:16px;border:1px solid #DDE7EA;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--c-primary);flex:none}
+.c-loc{flex:1;min-width:0}
+.c-greeting{font:500 11px/1.3 var(--sans);color:var(--c-text)}
+.c-locline{display:flex;align-items:center;gap:4px;margin-top:2px;font:500 12px/1.3 var(--sans);color:#475569}
+.c-locline b{color:var(--c-primary);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-hero{min-height:102px;border-radius:20px;background:var(--c-brand-green);display:flex;align-items:center;gap:12px;padding:16px;margin-bottom:4px;color:#fff}
+.c-hero-icon{width:49px;height:49px;border-radius:16px;background:rgba(255,255,255,.17);display:flex;align-items:center;justify-content:center;flex:none}
+.c-hero-copy{flex:1;min-width:0}
+.c-hero-eyebrow{font:600 9px/1.2 var(--sans);letter-spacing:.1em;color:#BFEADA;text-transform:uppercase}
+.c-hero-title{font:600 15px/1.25 var(--sans);color:#fff;margin-top:4px}
+.c-hero-text{font:400 10px/15px var(--sans);color:#D8F5EA;margin-top:4px}
+.c-promo{height:190px;border-radius:24px;background:linear-gradient(155deg,#0F172A,#123B3A);color:#fff;padding:20px;display:flex;flex-direction:column;justify-content:center;gap:8px;position:relative;overflow:hidden}
+.c-promo::after{content:"";position:absolute;right:-30px;bottom:-40px;width:150px;height:150px;border-radius:50%;background:rgba(45,212,191,.16)}
+.c-promo-badge{align-self:flex-start;border-radius:999px;background:rgba(255,255,255,.18);padding:4px 10px;font:600 10px/1.2 var(--sans);letter-spacing:.04em;text-transform:uppercase}
+.c-promo-title{font:600 25px/29px var(--sans);letter-spacing:-.5px;max-width:15ch}
+.c-promo-sub{font:500 13px/18px var(--sans);opacity:.9}
+.c-promo-cta{align-self:flex-start;margin-top:8px;display:inline-flex;align-items:center;gap:8px;border-radius:12px;background:#2DD4BF;color:#0F172A;padding:8px 12px;font:600 12px/1 var(--sans)}
+.c-dots{display:flex;justify-content:center;gap:6px;margin-top:10px}
+.c-dots i{width:6px;height:6px;border-radius:3px;background:#CBD5E1}
+.c-dots i.on{width:16px;background:var(--c-primary)}
+.c-search{display:flex;align-items:center;gap:8px;min-height:54px;padding:0 16px;border:1px solid var(--c-border);border-radius:16px;background:#fff;margin-top:16px;color:var(--c-muted)}
+.c-search .ph{flex:1;font:600 14px/1 var(--sans);color:var(--c-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-offers{margin-top:18px}
+.c-headrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.c-smallhead{display:flex;align-items:center;gap:8px;font:600 12px/1.2 var(--sans);text-transform:uppercase;color:var(--c-text)}
+.c-link{display:inline-flex;align-items:center;gap:4px;font:600 12px/1 var(--sans);color:var(--c-primary)}
+.c-offercard{min-height:176px;border-radius:24px;background:#F1F8D8;border:1px solid #E3EDC4;padding:18px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.c-offercard b{font:600 21px/25px var(--sans);letter-spacing:-.3px;max-width:16ch}
+.c-offercard span{font:500 12px/16px var(--sans);color:#4A5A34}
+.c-homehead{display:flex;align-items:center;justify-content:space-between;margin-top:20px}
+.c-title{font:600 21px/1.2 var(--sans);color:var(--c-text)}
+.c-rail{display:flex;gap:12px;padding:16px 0;overflow:hidden}
+.c-cat{width:83px;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px}
+.c-cat-img{width:66px;height:66px;border-radius:20px;border:1px solid var(--c-border);background:#fff;display:flex;align-items:center;justify-content:center;color:var(--c-primary)}
+.c-cat.is-active .c-cat-img{background:var(--c-primary);border-color:var(--c-primary);color:#fff}
+.c-cat span{font:600 11px/14px var(--sans);color:#334155;text-align:center}
+.c-cat.is-active span{color:var(--c-primary)}
+.c-collections{display:flex;gap:12px;padding:13px 0 12px;overflow:hidden}
+.c-coll{width:118px;min-height:132px;flex:none;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px;text-align:center}
+.c-coll span{font:600 12px/15px var(--sans);color:var(--c-text)}
+.c-sechead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.c-section-title{font:600 18px/1.2 var(--sans);color:var(--c-text)}
+.c-cards{display:flex;gap:12px;overflow:hidden}
+.c-card{width:168px;flex:none;border-radius:20px;border:1px solid var(--c-border);overflow:hidden;background:#fff}
+.c-card-img{height:132px;background:#fff;position:relative;display:flex;align-items:center;justify-content:center;color:#CBD5E1}
+.c-discount{position:absolute;left:8px;top:8px;border-radius:9px;background:var(--c-primary);color:#fff;padding:4px 8px;font:600 10px/1 var(--sans)}
+.c-incart{position:absolute;right:8px;top:8px;border-radius:999px;background:var(--c-mint);padding:4px 8px;font:600 9px/1 var(--sans);color:var(--c-primary)}
+.c-card-body{padding:12px}
+.c-name{font:600 14px/19px var(--sans);color:var(--c-text);min-height:38px}
+.c-measure{font:500 11px/1.4 var(--sans);color:var(--c-text-2);margin-top:4px}
+.c-rating{display:inline-block;margin-top:8px;border-radius:7px;background:var(--c-mint);padding:4px 8px;font:600 10px/1 var(--sans);color:#115E59}
+.c-footer{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;margin-top:12px}
+.c-price{font:600 16px/1.1 var(--sans);color:var(--c-text)}
+.c-mrp{font:500 11px/1 var(--sans);color:var(--c-muted);text-decoration:line-through;margin-left:8px}
+.c-stock{font:600 10px/1 var(--sans);color:var(--c-primary);margin-top:4px}
+.c-out{font:600 10px/1 var(--sans);color:var(--c-danger);margin-top:4px}
+.c-add{width:39px;height:39px;border-radius:20px;background:var(--c-primary);color:#fff;display:flex;align-items:center;justify-content:center;flex:none;border:0}
+.c-trust{display:flex;align-items:center;justify-content:space-around;min-height:72px;border-radius:20px;background:var(--c-tint-bg);margin:4px 0 8px;padding:0 8px}
+.c-trust .ti{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--c-primary)}
+.c-trust .ti span{font:600 8px/11px var(--sans);color:var(--c-text);text-align:center}
+.c-trust .div{width:1px;height:36px;background:#D7EEE9}
+.c-center{min-height:640px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:#fff}
+.c-spinner{width:34px;height:34px;border-radius:50%;border:3px solid #D7EEE9;border-top-color:var(--c-primary);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.c-errmsg{font:600 14px/1.4 var(--sans);color:#B91C1C}
+.c-retry{display:inline-flex;align-items:center;justify-content:center;min-height:41px;border-radius:999px;background:var(--c-primary);color:#fff;padding:0 16px;font:600 14px/1 var(--sans)}
+.c-empty{display:flex;flex-direction:column;align-items:center;gap:4px;padding:50px 16px;text-align:center}
+.c-note{font:600 10px/1.6 var(--mono);color:#94A3B8;max-width:26ch;text-align:center;margin-top:18px}
+.c-note--warn{color:#B45309;max-width:24ch;margin-top:18px}
+/* ---- shared floating tab dock, drawn where it really sits ---- */
+.dock{position:absolute;left:14px;right:14px;top:552px;height:74px;border-radius:26px;background:#fff;border:1px solid #E7EDF0;box-shadow:0 12px 28px -14px rgba(15,23,42,.35);display:flex;align-items:flex-start;justify-content:space-around;padding:10px 6px 0;z-index:5}
+.dock .t{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--c-text-2);font:600 9px/1 var(--sans);text-decoration:none;min-width:52px}
+.dock .t.on{color:var(--c-primary)}
+.dock .t .ic{position:relative;display:flex}
+.dock .badge{position:absolute;right:-7px;top:-6px;min-width:16px;height:16px;border-radius:9px;background:var(--c-primary);color:#fff;font:600 9px/16px var(--sans);text-align:center;padding:0 3px}
+.dock-note{position:absolute;left:14px;right:14px;top:632px;font:600 9px/1.3 var(--mono);color:var(--stamp);text-align:center;z-index:6}
+/* ---- PROPOSED screen: "The Day Book" ---- */
+.p-app{background:var(--paper);color:var(--ink);font-family:var(--sans);padding-bottom:30px;min-height:640px;position:relative;background-image:repeating-linear-gradient(180deg,transparent 0 31px,rgba(224,216,198,.38) 31px 32px)}
+.p-masthead{padding:8px 16px 0}
+.p-row1{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.p-brand{display:flex;align-items:baseline;gap:8px;min-width:0}
+.p-wordmark{font-family:var(--serif);font-weight:600;font-size:23px;line-height:1;letter-spacing:.01em}
+.p-brandnote{font:600 9px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+.p-actions{display:flex;align-items:center;gap:6px}
+.p-iconbtn{width:44px;height:44px;border-radius:10px;border:1px solid var(--rule);background:var(--slip);color:var(--ink);display:flex;align-items:center;justify-content:center;gap:4px;text-decoration:none;padding:0}
+.p-iconbtn--wide{width:auto;padding:0 12px}
+.p-iconbtn .n{min-width:18px;height:18px;border-radius:5px;background:var(--green);color:#fff;font:600 11px/18px var(--mono);text-align:center;padding:0 4px}
+.p-subrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:0;padding-bottom:0;border-bottom:1px solid var(--rule-strong)}
+.p-date{font:600 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);flex:none}
+.p-addr{display:inline-flex;align-items:center;gap:5px;min-height:44px;color:var(--ink);text-decoration:none;font:600 12px/1.2 var(--sans);min-width:0}
+.p-addr .u{text-decoration:underline;text-decoration-color:var(--rule-strong);text-underline-offset:3px}
+.p-addr svg{color:var(--green);flex:none}
+.p-today{margin:10px 16px 0;background:var(--slip);border:1px solid var(--rule-strong);border-radius:10px;box-shadow:2px 2px 0 rgba(201,191,168,.35);display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px}
+.p-today-copy{flex:1;min-width:0}
+.p-eyebrow{font:600 9px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+.p-slot{display:flex;align-items:center;gap:6px;font:600 9px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.p-slot .dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex:none}
+.p-items{font-family:var(--serif);font-size:15px;line-height:1.25;color:var(--ink);margin-top:5px}
+.p-rider{font:500 10px/1.3 var(--sans);color:var(--ink-2);margin-top:3px}
+.p-due{text-align:right;flex:none}
+.p-due .amt{font:600 19px/1 var(--mono);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.p-due .lbl{font:600 8px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--stamp);margin-top:3px}
+.p-today .p-iconbtn{flex:none}
+.p-searchblock{margin:6px 16px 0}
+.p-label{display:block;font:600 10px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px}
+.p-search{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 12px;background:var(--slip);border:1px solid var(--rule-strong);border-radius:9px;color:var(--ink-3)}
+.p-search .val{flex:1;font:500 13.5px/1.2 var(--sans);color:var(--ink-3);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p-search .val.filled{color:var(--ink)}
+.p-clear{width:44px;height:44px;margin-right:-10px;border:0;background:transparent;color:var(--ink-2);display:flex;align-items:center;justify-content:center;border-radius:8px}
+.p-chips{display:flex;gap:7px;overflow:hidden;padding:6px 16px 2px;position:relative;mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 26px),transparent 100%);-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 26px),transparent 100%)}
+.p-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 13px;flex:none;border-radius:999px;border:1px solid var(--rule-strong);background:var(--slip);font:600 12px/1 var(--sans);color:var(--ink-2);text-decoration:none}
+.p-chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.p-shelfhead{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:7px 16px 0}
+.p-shelfhead h3{font-family:var(--serif);font-weight:600;font-size:23px;line-height:1.05;letter-spacing:-.01em}
+.p-shelfhead .count{display:block;margin-top:4px;font:600 9.5px/1 var(--mono);letter-spacing:.06em;color:var(--ink-3);text-transform:uppercase}
+.p-sortbtn{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 11px;border-radius:7px;border:1px solid var(--rule-strong);background:var(--slip);color:var(--ink-2);font:600 10.5px/1 var(--mono);text-decoration:none;flex:none}
+.p-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px 16px 0}
+.p-card{background:var(--slip);border:1px solid var(--rule-strong);border-radius:8px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.p-card-img{height:64px;background:#F4EFE2;border-bottom:1px solid var(--rule);display:flex;align-items:center;justify-content:center;color:#B3A98F;position:relative}
+.p-stamp{position:absolute;left:7px;top:7px;border:1px solid var(--stamp);color:var(--stamp);background:rgba(255,253,247,.94);font:600 8px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:4px 5px;border-radius:3px}
+.p-card-body{padding:7px 9px 8px;display:flex;flex-direction:column;flex:1}
+.p-pname{font-family:var(--serif);font-weight:600;font-size:14px;line-height:1.2;color:var(--ink);min-height:34px}
+.p-pack{font:500 10.5px/1.3 var(--sans);color:var(--ink-2);margin-top:3px}
+.p-pack b{font:600 10.5px/1.3 var(--mono);color:var(--ink-2)}
+.p-stock{font:600 10px/1.3 var(--sans);color:var(--amber);margin-left:2px}
+.p-pricerow{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;margin-top:5px}
+.p-price{font:600 18px/1 var(--mono);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.p-mrp{font:500 9.5px/1 var(--mono);color:var(--ink-3)}
+.p-off{font:600 8.5px/1 var(--mono);letter-spacing:.03em;color:var(--stamp);border:1px solid #E3BCB4;background:#FBEEEB;border-radius:3px;padding:3px 4px}
+.p-note{font:600 9.5px/1.3 var(--sans);margin-top:4px;color:var(--amber)}
+.p-note--out{color:var(--stamp)}
+.p-note--ok{color:var(--ink-3)}
+.p-addwrap{margin-top:5px}
+.p-add{width:100%;min-height:44px;border-radius:7px;border:1px solid var(--green);background:var(--green);color:#fff;font:600 12.5px/1 var(--sans);display:flex;align-items:center;justify-content:center;gap:6px}
+.p-add[aria-disabled=true]{background:#D8D2C3;border-color:#D8D2C3;color:#6B6459}
+.p-stepper{display:flex;align-items:center;border:1px solid var(--green);border-radius:7px;overflow:hidden;background:var(--green)}
+.p-stepper .step{width:44px;height:42px;display:flex;align-items:center;justify-content:center;background:transparent;border:0;color:#fff}
+.p-stepper .qty{flex:1;text-align:center;font:600 13px/1 var(--mono);color:#fff;min-width:20px;font-variant-numeric:tabular-nums}
+/* proposed tab dock */
+.p-dock{position:absolute;left:16px;right:16px;top:584px;height:56px;border-radius:10px;background:var(--slip);border:1px solid var(--rule-strong);z-index:4;display:none;align-items:center;justify-content:space-around;padding:0 2px}
+.p-dock .t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:56px;min-height:48px;color:var(--ink-3);font:600 9px/1 var(--sans);text-decoration:none}
+.p-dock .t[aria-current=page]{color:var(--green-deep)}
+.p-dock .t[aria-current=page] .u{width:16px;height:2px;background:var(--green);border-radius:2px}
+.p-offlinebar{display:flex;align-items:center;gap:7px;padding:8px 14px;background:#FBEEEB;border-bottom:1px solid #E3BCB4;color:var(--stamp);font:600 10px/1.2 var(--mono);letter-spacing:.05em}
+.p-err{margin:12px 16px 0;padding:13px;background:#FBEEEB;border:1px solid #E3BCB4;border-radius:10px}
+.p-err h4{font-family:var(--serif);font-weight:600;font-size:17px;line-height:1.25;color:var(--ink)}
+.p-err p{margin-top:5px;font-size:12px;line-height:1.45;color:#6B4A43}
+.p-err .acts{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}
+.p-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 15px;border-radius:8px;border:1px solid var(--green);background:var(--green);color:#fff;font:600 12.5px/1 var(--sans);text-decoration:none}
+.p-btn--ghost{background:transparent;color:var(--green-deep);border-color:var(--rule-strong)}
+.p-btn--block{width:100%;min-height:48px}
+.p-err .p-btn--ghost{border-color:#E3BCB4;color:var(--stamp)}
+.p-stale{margin:12px 16px 0;display:flex;align-items:center;gap:8px;font:600 9.5px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.p-stale::after{content:"";flex:1;height:1px;background:var(--rule-strong)}
+.sk{background:linear-gradient(90deg,#EFE8D8 25%,#F7F1E3 37%,#EFE8D8 63%);background-size:400% 100%;animation:sh 1.4s ease-in-out infinite;border-radius:5px}
+@keyframes sh{0%{background-position:100% 0}100%{background-position:0 0}}
+.sk-line{height:9px;margin:7px 0}
+.sk-slip{background:var(--slip);border:1px solid var(--rule);border-radius:8px;padding:9px;display:flex;flex-direction:column;gap:7px}
+.p-empty{padding:16px 16px 0;text-align:center}
+.p-empty .glyph{width:54px;height:54px;margin:0 auto 10px;border-radius:50%;background:var(--tint);display:flex;align-items:center;justify-content:center;color:var(--green-deep)}
+.p-empty h4{font-family:var(--serif);font-weight:600;font-size:21px;line-height:1.2}
+.p-empty p{margin-top:6px;font-size:12.5px;line-height:1.5;color:var(--ink-2);max-width:30ch;margin-left:auto;margin-right:auto}
+.p-sugg{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-top:13px}
+.p-empty .acts{display:flex;gap:8px;margin-top:14px}
+.p-empty .acts .p-btn{flex:1;padding:0 10px}
+/* ---- evidence legend ---- */
+.legend{margin-top:72px}
+.legend h2{font-family:var(--serif);font-weight:600;font-size:28px;letter-spacing:-.01em}
+.legend>p{margin-top:8px;color:var(--ink-2);max-width:78ch;font-size:14px}
+.legend-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px;margin-top:22px}
+.pin-card{background:var(--paper);border:1px solid var(--rule-strong);border-radius:10px;padding:14px 15px}
+.pin-card h3{display:flex;align-items:center;gap:8px;font:600 13px/1.3 var(--sans);color:var(--ink)}
+.pin-card h3 .pin{margin:0}
+.pin-card p{margin-top:7px;font-size:12.5px;line-height:1.5;color:var(--ink-2)}
+.pin-card .fix{margin-top:8px;padding-top:8px;border-top:1px dashed var(--rule-strong);color:var(--ink)}
+.pin-card .fix b{color:var(--green-deep)}
+.measure{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:26px}
+.measure>div{background:var(--slip);border:1px solid var(--rule-strong);border-radius:8px;padding:11px 12px}
+.measure dt{font:600 9px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.measure dd{margin:6px 0 0;font:600 15px/1.2 var(--mono);color:var(--ink)}
+.measure dd small{display:block;margin-top:4px;font:500 11px/1.35 var(--sans);color:var(--ink-2)}
+.docfoot{margin-top:64px;padding-top:18px;border-top:1px solid var(--rule-strong);font-size:12px;line-height:1.6;color:var(--ink-3);max-width:80ch}
+.docfoot p+p{margin-top:10px}
+@media (max-width:520px){
+  .page{padding:22px 8px 64px}
+  .doc-eyebrow,.doc-lede,.doc-tags,h1,.statebar,.col-head,.caption,.legend,.docfoot{padding-left:18px;padding-right:18px}
+  .device{width:100%;max-width:360px;margin:0 auto}
+  .legend-grid{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  .sk{background:#EFE8D8}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 15.5 21 21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 18.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s6.5-6.2 6.5-11A6.5 6.5 0 0 0 5.5 10c0 4.8 6.5 11 6.5 11Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="9.8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2.2l2.3 11h10.8L20.5 7H6.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19" r="1.5" fill="currentColor"/><circle cx="17.5" cy="19" r="1.5" fill="currentColor"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20H4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4.8 20c1.2-3.6 4-5.4 7.2-5.4s6 1.8 7.2 5.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-wifioff" viewBox="0 0 24 24"><path d="M3 8.5a15 15 0 0 1 18 0M6.4 12.4a10 10 0 0 1 11.2 0M9.8 16.2a5 5 0 0 1 4.4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="19.6" r="1.3" fill="currentColor"/><path d="M4 3.5 20.5 20" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 10h16M9 3.5v4M15 3.5v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-milk" viewBox="0 0 48 48"><path d="M18 8h12v6l4 6v20a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3V20l4-6Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M14 22h20M20 8h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-curd" viewBox="0 0 48 48"><path d="M11 17h26l-2 21a3 3 0 0 1-3 3H16a3 3 0 0 1-3-3Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><ellipse cx="24" cy="17" rx="13" ry="4.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M18 26c2-2 4-2 6 0s4 2 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-rice" viewBox="0 0 48 48"><path d="M15 14h18l4 8-4 20H15l-4-20Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M13 22h22M24 14v-4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="20" cy="30" r="1.6" fill="currentColor"/><circle cx="27" cy="33" r="1.6" fill="currentColor"/><circle cx="25" cy="26" r="1.6" fill="currentColor"/></symbol>
+  <symbol id="i-dal" viewBox="0 0 48 48"><path d="M9 22h30c0 9-6.7 16-15 16S9 31 9 22Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M6 22h36" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 16c0-3 3-4 4-7 1 3 4 4 4 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-veg" viewBox="0 0 48 48"><circle cx="24" cy="27" r="11" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M24 16c0-4 3-6 7-7-1 4-3 6-7 7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<main class="page">
+  <header>
+    <div class="doc-eyebrow"><span class="dot"></span> AAGAM · UX proposal · 2026-11-30 · rotation 9</div>
+    <h1>Customer shop home — <em>“The Day Book”</em></h1>
+    <p class="doc-lede">
+      The screen every customer lands on after login, and the whole <strong>Categories</strong> tab —
+      <code>ShopScreen.tsx</code> is mounted twice. Today it is a pastel marketplace feed that never
+      mentions the customer's own milk round, prints the pack size as a marketing phrase, and puts the
+      first product 1,099&nbsp;pt down the page. This proposal keeps the brand green and the same
+      data contract, and re-cuts the screen as a household day-book: one dated slip for today's delivery
+      and the money due, then a ruled shelf where every price is legible, labelled and tappable.
+    </p>
+    <div class="doc-tags">
+      <span class="tag">Screen: <strong>ShopScreen.tsx</strong> · routes “Home” + “Categories”</span>
+      <span class="tag tag--green">Direction: ink-on-paper day-book</span>
+      <span class="tag">9 diagnosed defects, each pinned</span>
+      <span class="tag tag--stamp">Mockup only · no app code changed</span>
+    </div>
+  </header>
+
+  <input class="state-radio" type="radio" name="state" id="st-default" checked>
+  <input class="state-radio" type="radio" name="state" id="st-loading">
+  <input class="state-radio" type="radio" name="state" id="st-empty">
+  <input class="state-radio" type="radio" name="state" id="st-error">
+  <input class="state-radio" type="radio" name="state" id="st-offline">
+
+  <div class="statebar" role="radiogroup" aria-label="Preview state — applies to both columns">
+    <span class="sb-label">Preview state</span>
+    <label for="st-default"><span class="k">1</span>Default</label>
+    <label for="st-loading"><span class="k">2</span>Loading</label>
+    <label for="st-empty"><span class="k">3</span>Empty (search)</label>
+    <label for="st-error"><span class="k">4</span>Error</label>
+    <label for="st-offline"><span class="k">5</span>Offline</label>
+  </div>
+
+  <div class="compare">
+    <section class="col col--current" aria-labelledby="h-current">
+      <div class="col-head">
+        <h2 id="h-current">Current</h2>
+        <span class="src">apps/mobile-customer/src/screens/customer/ShopScreen.tsx</span>
+      </div>
+      <div class="device-wrap">
+      <div class="device">
+        <div class="statusbar"><span>9:41</span><span class="glyphs">
+          <svg width="15" height="11" viewBox="0 0 15 11" aria-hidden="true"><rect x="0" y="6" width="2.6" height="5" rx="1" fill="currentColor"/><rect x="4" y="4" width="2.6" height="7" rx="1" fill="currentColor"/><rect x="8" y="2" width="2.6" height="9" rx="1" fill="currentColor"/><rect x="12" y="0" width="2.6" height="11" rx="1" fill="currentColor"/></svg>
+          <svg width="14" height="11" viewBox="0 0 14 11" aria-hidden="true"><path d="M7 9.6 1.2 3.9a8.2 8.2 0 0 1 11.6 0Z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+          <svg width="20" height="10" viewBox="0 0 20 10" aria-hidden="true"><rect x="0.5" y="0.5" width="16" height="9" rx="2.5" fill="none" stroke="currentColor"/><rect x="2.5" y="2.5" width="11" height="5" rx="1" fill="currentColor"/><rect x="18" y="3.2" width="1.6" height="3.6" rx="0.8" fill="currentColor"/></svg>
+        </span></div>
+        <div class="screen">
+
+          <div class="stage" data-state="default">
+            <div class="c-app">
+              <div class="c-pad c-header">
+                <div class="c-brandrow">
+                  <div class="c-brand"><span class="c-mark">A</span><span class="c-wordmark">AAGAM<small>DAILY ESSENTIALS</small></span></div>
+                  <div class="c-loc">
+                    <div class="c-greeting">Good morning, Lakshmi</div>
+                    <div class="c-locline"><svg width="13" height="13" aria-hidden="true"><use href="#i-pin"/></svg><b>Home – Anakapalle</b><svg width="13" height="13" aria-hidden="true"><use href="#i-chev"/></svg></div>
+                  </div>
+                  <button class="c-iconbtn" type="button" aria-label="Open notifications"><svg width="21" height="21" aria-hidden="true"><use href="#i-bell"/></svg></button>
+                </div>
+
+                <div class="c-hero">
+                  <div class="c-hero-icon"><svg width="25" height="25" aria-hidden="true"><use href="#i-cal"/></svg></div>
+                  <div class="c-hero-copy">
+                    <div class="c-hero-eyebrow">Subscribe &amp; save</div>
+                    <div class="c-hero-title">Milk, fruit and essentials on schedule</div>
+                    <div class="c-hero-text">First or weekly verified cash funding. Other funded deliveries are ₹0 due.<span class="pin pin--on-dark">1</span></div>
+                  </div>
+                  <svg width="20" height="20" aria-hidden="true"><use href="#i-arrow"/></svg>
+                </div>
+
+                <div class="c-promo">
+                  <span class="c-promo-badge">Tomorrow 6 am</span>
+                  <div class="c-promo-title">Fresh milk, before the kettle boils</div>
+                  <div class="c-promo-sub">Order by 10 pm tonight · free delivery over ₹299</div>
+                  <span class="c-promo-cta">Shop the dairy aisle <svg width="14" height="14" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+                </div>
+                <div class="c-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+
+                <div class="c-search">
+                  <svg width="21" height="21" aria-hidden="true"><use href="#i-search"/></svg>
+                  <span class="ph">Search milk, vegetables, rice, oils…</span><span class="pin">6</span>
+                </div>
+
+                <div class="c-offers">
+                  <div class="c-headrow">
+                    <div class="c-smallhead"><svg width="17" height="17" aria-hidden="true"><use href="#i-grid"/></svg> Today's offers</div>
+                    <span class="c-link">View all <svg width="13" height="13" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+                  </div>
+                  <div class="c-offercard"><b>₹50 off your first subscription week</b><span>Auto-applied on milk plans · ends Sunday</span></div>
+                </div>
+
+                <div class="c-homehead">
+                  <span class="c-title">Browse essentials</span>
+                  <span class="c-link">View all <svg width="14" height="14" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+                </div>
+
+                <div class="c-rail">
+                  <div class="c-cat is-active"><div class="c-cat-img"><svg width="26" height="26" aria-hidden="true"><use href="#i-grid"/></svg></div><span>All<span class="pin">7</span></span></div>
+                  <div class="c-cat"><div class="c-cat-img"><svg width="26" height="26" aria-hidden="true"><use href="#i-milk"/></svg></div><span>Milk &amp; curd</span></div>
+                  <div class="c-cat"><div class="c-cat-img"><svg width="26" height="26" aria-hidden="true"><use href="#i-rice"/></svg></div><span>Rice &amp; dal</span></div>
+                  <div class="c-cat"><div class="c-cat-img"><svg width="26" height="26" aria-hidden="true"><use href="#i-veg"/></svg></div><span>Vegetables</span></div>
+                </div>
+                <div class="c-homehead">
+                  <span class="c-title">Popular collections</span>
+                  <span class="c-link">View all <svg width="14" height="14" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+                </div>
+                <div class="c-collections">
+                  <div class="c-coll" style="background:#E7F7F3"><svg width="34" height="34" style="color:#0F766E" aria-hidden="true"><use href="#i-milk"/></svg><span>Daily milk</span></div>
+                  <div class="c-coll" style="background:#F1F8D8"><svg width="34" height="34" style="color:#0F766E" aria-hidden="true"><use href="#i-rice"/></svg><span>Rice &amp; dal</span></div>
+                  <div class="c-coll" style="background:#FFF3D2"><svg width="34" height="34" style="color:#0F766E" aria-hidden="true"><use href="#i-veg"/></svg><span>Farm veg</span></div>
+                </div>
+
+                <div class="c-sechead">
+                  <span class="c-section-title">Milk &amp; curd</span>
+                  <span class="c-link">View all <svg width="14" height="14" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+                </div>
+                <div class="c-cards">
+                  <article class="c-card">
+                    <div class="c-card-img"><svg width="62" height="62" aria-hidden="true"><use href="#i-milk"/></svg><span class="c-discount">16% OFF</span></div>
+                    <div class="c-card-body">
+                      <div class="c-name">Heritage Farm Milk</div>
+                      <div class="c-measure">Fresh everyday essential<span class="pin">3</span></div>
+                      <span class="c-rating">★ 4.5 · 12 reviews</span>
+                      <div class="c-footer">
+                        <div>
+                          <div><span class="c-price">₹32</span><span class="c-mrp">₹38</span><span class="pin">4</span></div>
+                          <div class="c-stock">In stock</div>
+                        </div>
+                        <button class="c-add" type="button" aria-label="Add Heritage Farm Milk to cart"><svg width="21" height="21" aria-hidden="true"><use href="#i-plus"/></svg></button>
+                      </div>
+                    </div>
+                  </article>
+                  <article class="c-card">
+                    <div class="c-card-img"><svg width="62" height="62" aria-hidden="true"><use href="#i-curd"/></svg><span class="c-incart">1 in cart</span><span class="pin" style="position:absolute;right:8px;top:30px">5</span></div>
+                    <div class="c-card-body">
+                      <div class="c-name">Aavin Curd</div>
+                      <div class="c-measure">Fresh everyday essential</div>
+                      <span class="c-rating">★ 4.2 · 8 reviews</span>
+                      <div class="c-footer">
+                        <div>
+                          <div><span class="c-price">₹36</span><span class="c-mrp">₹40</span></div>
+                          <div class="c-stock">In stock</div>
+                        </div>
+                        <button class="c-add" type="button" aria-label="Add Aavin Curd to cart"><svg width="21" height="21" aria-hidden="true"><use href="#i-plus"/></svg></button>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+
+                <div class="c-trust">
+                  <div class="ti"><svg width="18" height="18" aria-hidden="true"><use href="#i-check"/></svg><span>100% Quality<br>Assured</span></div>
+                  <i class="div"></i>
+                  <div class="ti"><svg width="18" height="18" aria-hidden="true"><use href="#i-cal"/></svg><span>On-time<br>Delivery</span></div>
+                  <i class="div"></i>
+                  <div class="ti"><svg width="18" height="18" aria-hidden="true"><use href="#i-check"/></svg><span>Safe &amp; Secure<br>Payments</span></div>
+                  <i class="div"></i>
+                  <div class="ti"><svg width="18" height="18" aria-hidden="true"><use href="#i-bell"/></svg><span>Easy<br>Support<span class="pin">9</span></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage" data-state="loading">
+            <div class="c-center">
+              <div class="c-spinner" aria-hidden="true"></div>
+              <p class="c-note">NO HEADER · NO SEARCH · NO TEXT</p>
+            </div>
+          </div>
+
+          <div class="stage" data-state="empty">
+            <div class="c-app">
+              <div class="c-pad c-header">
+                <div class="c-brandrow">
+                  <div class="c-brand"><span class="c-mark">A</span><span class="c-wordmark">AAGAM<small>DAILY ESSENTIALS</small></span></div>
+                  <div class="c-loc">
+                    <div class="c-greeting">Good morning, Lakshmi</div>
+                    <div class="c-locline"><svg width="13" height="13" aria-hidden="true"><use href="#i-pin"/></svg><b>Home – Anakapalle</b><svg width="13" height="13" aria-hidden="true"><use href="#i-chev"/></svg></div>
+                  </div>
+                  <button class="c-iconbtn" type="button" aria-label="Open notifications"><svg width="21" height="21" aria-hidden="true"><use href="#i-bell"/></svg></button>
+                </div>
+                <div class="c-search"><svg width="21" height="21" aria-hidden="true"><use href="#i-search"/></svg><span class="ph" style="color:#0F172A">kesar</span></div>
+                <div style="margin-top:16px">
+                  <div class="c-title">Shop products</div>
+                  <div style="font:500 12px/1.4 var(--sans);color:#64748B;margin-top:4px">28 products in catalogue</div>
+                </div>
+              </div>
+              <div class="c-empty">
+                <div class="c-section-title">No products found</div>
+                <div style="font:600 12px/1.4 var(--sans);color:#64748B;margin-top:4px">Try another category or search term.</div>
+                <p class="c-note c-note--warn">no clear-search action · the query stays in the box</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage" data-state="error">
+            <div class="c-center">
+              <div class="c-errmsg">Failed to load products.</div>
+              <span class="c-retry">Try again</span>
+              <p class="c-note">masthead, address and search are gone · no way to reach the catalogue</p>
+            </div>
+          </div>
+
+          <div class="stage" data-state="offline">
+            <div class="c-app">
+              <div class="c-pad c-header">
+                <div class="c-brandrow">
+                  <div class="c-brand"><span class="c-mark">A</span><span class="c-wordmark">AAGAM<small>DAILY ESSENTIALS</small></span></div>
+                  <div class="c-loc">
+                    <div class="c-greeting">Good morning, Lakshmi</div>
+                    <div class="c-locline"><svg width="13" height="13" aria-hidden="true"><use href="#i-pin"/></svg><b>Home – Anakapalle</b><svg width="13" height="13" aria-hidden="true"><use href="#i-chev"/></svg></div>
+                  </div>
+                  <button class="c-iconbtn" type="button" aria-label="Open notifications"><svg width="21" height="21" aria-hidden="true"><use href="#i-bell"/></svg></button>
+                </div>
+                <div class="c-hero">
+                  <div class="c-hero-icon"><svg width="25" height="25" aria-hidden="true"><use href="#i-cal"/></svg></div>
+                  <div class="c-hero-copy">
+                    <div class="c-hero-eyebrow">Subscribe &amp; save</div>
+                    <div class="c-hero-title">Milk, fruit and essentials on schedule</div>
+                    <div class="c-hero-text">First or weekly verified cash funding. Other funded deliveries are ₹0 due.</div>
+                  </div>
+                </div>
+                <div class="c-promo" style="height:150px">
+                  <span class="c-promo-badge">Tomorrow 6 am</span>
+                  <div class="c-promo-title" style="font-size:24px;line-height:28px">Fresh milk, before the kettle boils</div>
+                  <div class="c-promo-sub">Order by 10 pm tonight</div>
+                </div>
+                <div class="c-search"><svg width="21" height="21" aria-hidden="true"><use href="#i-search"/></svg><span class="ph">Search milk, vegetables, rice, oils…</span></div>
+                <div class="c-homehead"><span class="c-title">Browse essentials</span><span class="c-link">View all</span></div>
+                <div class="c-rail">
+                  <div class="c-cat is-active"><div class="c-cat-img"><svg width="26" height="26" aria-hidden="true"><use href="#i-grid"/></svg></div><span>All</span></div>
+                  <div class="c-cat"><div class="c-cat-img"><svg width="26" height="26" aria-hidden="true"><use href="#i-milk"/></svg></div><span>Milk &amp; curd</span></div>
+                  <div class="c-cat"><div class="c-cat-img"><svg width="26" height="26" aria-hidden="true"><use href="#i-rice"/></svg></div><span>Rice &amp; dal</span></div>
+                </div>
+                <p style="margin:10px 0 0;padding:10px 12px;border:1px dashed #E3BCB4;border-radius:10px;background:#FBEEEB;font:600 10px/1.5 var(--mono);color:#B3341F">
+                  ↑ what the app actually shows offline: the last cached catalogue, with no stale marker and no
+                  offline bar. Add-to-cart still looks enabled.
+                </p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <div class="dock" aria-hidden="true">
+          <span class="t on"><span class="ic"><svg width="19" height="19" aria-hidden="true"><use href="#i-home"/></svg></span>Home</span>
+          <span class="t"><span class="ic"><svg width="19" height="19" aria-hidden="true"><use href="#i-grid"/></svg></span>Categories</span>
+          <span class="t"><span class="ic"><svg width="19" height="19" aria-hidden="true"><use href="#i-cart"/></svg><span class="badge">2</span></span>Cart</span>
+          <span class="t"><span class="ic"><svg width="19" height="19" aria-hidden="true"><use href="#i-list"/></svg></span>Orders</span>
+          <span class="t"><span class="ic"><svg width="19" height="19" aria-hidden="true"><use href="#i-user"/></svg></span>Profile</span>
+        </div>
+        <div class="fold"><span>fold · 360 × 640</span></div>
+      </div>
+      </div>
+      <p class="caption">
+        <strong>Reconstruction, not a screenshot.</strong> Every height, colour and string above is quoted
+        from <code>ShopScreen.tsx</code> and its StyleSheet (pins 1–9, legend below). The dashed line is a
+        360×640 viewport, and the floating tab dock is drawn where it really sits — over the content.
+      </p>
+      <ul class="caption">
+        <li>Nothing purchasable is above the fold: the first product card starts at <strong>1,099&nbsp;pt</strong> and its add button at 1,358&nbsp;pt.</li>
+        <li>The customer's own subscription, slot, rider and balance appear <strong>nowhere</strong> on the screen.</li>
+        <li>Four of the nine defects are invisible in a screenshot: the 39&nbsp;pt add target, the 8–10&nbsp;pt type, the 2.56:1 grey and the colour-only selected category.</li>
+      </ul>
+    </section>
+    <section class="col col--proposed" aria-labelledby="h-proposed">
+      <div class="col-head">
+        <h2 id="h-proposed">Proposed — “The Day Book”</h2>
+        <span class="src">same data · same routes · new shell</span>
+      </div>
+      <div class="device-wrap">
+      <div class="device">
+        <div class="statusbar"><span>9:41</span><span class="glyphs">
+          <svg width="15" height="11" viewBox="0 0 15 11" aria-hidden="true"><rect x="0" y="6" width="2.6" height="5" rx="1" fill="currentColor"/><rect x="4" y="4" width="2.6" height="7" rx="1" fill="currentColor"/><rect x="8" y="2" width="2.6" height="9" rx="1" fill="currentColor"/><rect x="12" y="0" width="2.6" height="11" rx="1" fill="currentColor"/></svg>
+          <svg width="14" height="11" viewBox="0 0 14 11" aria-hidden="true"><path d="M7 9.6 1.2 3.9a8.2 8.2 0 0 1 11.6 0Z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+          <svg width="20" height="10" viewBox="0 0 20 10" aria-hidden="true"><rect x="0.5" y="0.5" width="16" height="9" rx="2.5" fill="none" stroke="currentColor"/><rect x="2.5" y="2.5" width="11" height="5" rx="1" fill="currentColor"/><rect x="18" y="3.2" width="1.6" height="3.6" rx="0.8" fill="currentColor"/></svg>
+        </span></div>
+        <div class="screen">
+
+          <div class="stage" data-state="default">
+            <div class="p-app">
+              <div class="p-masthead">
+                <div class="p-row1">
+                  <div class="p-brand"><span class="p-wordmark">AAGAM</span><span class="p-brandnote">Anakapalle</span></div>
+                  <div class="p-actions">
+                    <button class="p-iconbtn" type="button" aria-label="Notifications, 1 unread"><svg width="19" height="19" aria-hidden="true"><use href="#i-bell"/></svg></button>
+                    <button class="p-iconbtn p-iconbtn--wide" type="button" aria-label="Cart, 2 items"><svg width="19" height="19" aria-hidden="true"><use href="#i-cart"/></svg><span class="n" aria-hidden="true">2</span></button>
+                  </div>
+                </div>
+                <div class="p-subrow">
+                  <span class="p-date">Sun 30 Nov</span>
+                  <a class="p-addr" href="#address"><svg width="15" height="15" aria-hidden="true"><use href="#i-pin"/></svg><span>Delivering to <span class="u">Home</span></span><svg width="14" height="14" aria-hidden="true"><use href="#i-chev"/></svg></a>
+                </div>
+              </div>
+
+              <section class="p-today" aria-labelledby="p-today-h">
+                <div class="p-today-copy">
+                  <div class="p-slot" id="p-today-h"><span class="dot" aria-hidden="true"></span>Today · AM 6:00–7:30</div>
+                  <div class="p-items">Milk × 2 · Curd × 1</div>
+                  <div class="p-rider">Rider Sai K. · 2 stops away<span class="pin">1</span></div>
+                </div>
+                <div class="p-due"><div class="amt">₹100</div><div class="lbl">Due</div></div>
+                <a class="p-iconbtn" href="#plan" aria-label="Open today's plan"><svg width="18" height="18" aria-hidden="true"><use href="#i-chev"/></svg></a>
+              </section>
+
+              <div class="p-searchblock">
+                <label class="p-label" for="q-default">Search the shelf</label>
+                <div class="p-search" role="search">
+                  <svg width="20" height="20" aria-hidden="true"><use href="#i-search"/></svg>
+                  <span class="val" id="q-default">milk, curd, rice, oil</span>
+                  <span class="pin">6</span>
+                </div>
+              </div>
+
+              <div class="p-chips" role="group" aria-label="Categories">
+                <button class="p-chip" type="button" aria-pressed="true"><svg width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg>All</button>
+                <button class="p-chip" type="button" aria-pressed="false">Milk &amp; curd</button>
+                <button class="p-chip" type="button" aria-pressed="false">Rice &amp; dal</button>
+                <button class="p-chip" type="button" aria-pressed="false">Vegetables<span class="pin">7</span></button>
+              </div>
+
+              <div class="p-shelfhead">
+                <div>
+                  <h3>The shelf</h3>
+                  <span class="count">28 items · 3 due today<span class="pin">2</span></span>
+                </div>
+                <button class="p-sortbtn" type="button" aria-haspopup="menu" aria-expanded="false">Sort: Newest <svg width="12" height="12" aria-hidden="true"><use href="#i-chev"/></svg></button>
+              </div>
+
+              <div class="p-grid">
+                <article class="p-card">
+                  <div class="p-card-img"><svg width="42" height="42" aria-hidden="true"><use href="#i-milk"/></svg></div>
+                  <div class="p-card-body">
+                    <div class="p-pname">Heritage Farm Milk</div>
+                    <div class="p-pack">500 ml · <b>₹64/L</b><span class="p-stock">· 4 left</span><span class="pin">3</span></div>
+                    <div class="p-pricerow"><span class="p-price">₹32</span><span class="p-mrp">MRP <s>₹38</s></span><span class="p-off">−16%</span><span class="pin">4</span></div>
+                    <div class="p-addwrap">
+                      <div class="p-stepper" role="group" aria-label="Heritage Farm Milk quantity">
+                        <button class="step" type="button" aria-label="Remove one Heritage Farm Milk"><svg width="17" height="17" aria-hidden="true"><use href="#i-minus"/></svg></button>
+                        <span class="qty">1</span>
+                        <button class="step" type="button" aria-label="Add another Heritage Farm Milk"><svg width="17" height="17" aria-hidden="true"><use href="#i-plus"/></svg></button>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+                <article class="p-card">
+                  <div class="p-card-img"><svg width="42" height="42" aria-hidden="true"><use href="#i-curd"/></svg></div>
+                  <div class="p-card-body">
+                    <div class="p-pname">Aavin Curd</div>
+                    <div class="p-pack">400 g cup · <b>₹90/kg</b></div>
+                    <div class="p-pricerow"><span class="p-price">₹36</span><span class="p-mrp">MRP <s>₹40</s></span><span class="p-off">−10%</span></div>
+                    <div class="p-addwrap">
+                      <div class="p-stepper" role="group" aria-label="Aavin Curd quantity">
+                        <button class="step" type="button" aria-label="Remove one Aavin Curd"><svg width="17" height="17" aria-hidden="true"><use href="#i-minus"/></svg></button>
+                        <span class="qty">1</span>
+                        <button class="step" type="button" aria-label="Add another Aavin Curd"><svg width="17" height="17" aria-hidden="true"><use href="#i-plus"/></svg></button>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+                <article class="p-card">
+                  <div class="p-card-img"><svg width="42" height="42" aria-hidden="true"><use href="#i-rice"/></svg></div>
+                  <div class="p-card-body">
+                    <div class="p-pname">Sona Masoori Rice</div>
+                    <div class="p-pack">5 kg bag · <b>₹86/kg</b></div>
+                    <div class="p-pricerow"><span class="p-price">₹430</span><span class="p-mrp">MRP <s>₹520</s></span><span class="p-off">−17%</span></div>
+                    <div class="p-addwrap"><button class="p-add" type="button">Add<span class="pin">5</span></button></div>
+                  </div>
+                </article>
+                <article class="p-card">
+                  <div class="p-card-img">
+                    <svg width="42" height="42" aria-hidden="true"><use href="#i-dal"/></svg>
+                    <span class="p-stamp">Out of stock</span>
+                  </div>
+                  <div class="p-card-body">
+                    <div class="p-pname">Kurnool Toor Dal</div>
+                    <div class="p-pack">1 kg pouch · <b>₹148/kg</b></div>
+                    <div class="p-pricerow"><span class="p-price">₹148</span><span class="p-mrp">MRP <s>₹165</s></span><span class="p-off">−10%</span></div>
+                    <div class="p-note p-note--out">Back Thursday</div>
+                    <div class="p-addwrap"><button class="p-add" type="button" aria-disabled="true" disabled>Out of stock</button></div>
+                  </div>
+                </article>
+                <article class="p-card">
+                  <div class="p-card-img"><svg width="42" height="42" aria-hidden="true"><use href="#i-egg"/></svg></div>
+                  <div class="p-card-body">
+                    <div class="p-pname">Country Eggs, 6</div>
+                    <div class="p-pack">6 pieces · <b>₹9/egg</b></div>
+                    <div class="p-pricerow"><span class="p-price">₹54</span><span class="p-mrp">MRP <s>₹60</s></span><span class="p-off">−10%</span></div>
+                    <div class="p-addwrap"><button class="p-add" type="button">Add</button></div>
+                  </div>
+                </article>
+                <article class="p-card">
+                  <div class="p-card-img"><svg width="42" height="42" aria-hidden="true"><use href="#i-milk"/></svg></div>
+                  <div class="p-card-body">
+                    <div class="p-pname">Amul Taaza</div>
+                    <div class="p-pack">1 L pack · <b>₹74/L</b></div>
+                    <div class="p-pricerow"><span class="p-price">₹74</span><span class="p-mrp">MRP <s>₹78</s></span><span class="p-off">−5%</span></div>
+                    <div class="p-note">Checking stock…</div>
+                    <div class="p-addwrap"><button class="p-add" type="button" aria-disabled="true" disabled>Checking stock</button></div>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage" data-state="loading">
+            <div class="p-app" aria-busy="true">
+              <p class="sr-only" role="status">Loading the shelf</p>
+              <div class="p-masthead">
+                <div class="p-row1">
+                  <div class="p-brand"><span class="p-wordmark">AAGAM</span><span class="p-brandnote">Anakapalle</span></div>
+                  <div class="p-actions">
+                    <button class="p-iconbtn" type="button" aria-label="Notifications"><svg width="19" height="19" aria-hidden="true"><use href="#i-bell"/></svg></button>
+                    <button class="p-iconbtn p-iconbtn--wide" type="button" aria-label="Cart"><svg width="19" height="19" aria-hidden="true"><use href="#i-cart"/></svg></button>
+                  </div>
+                </div>
+                <div class="p-subrow">
+                  <span class="p-date">Sun 30 Nov</span>
+                  <a class="p-addr" href="#address"><svg width="15" height="15" aria-hidden="true"><use href="#i-pin"/></svg><span>Delivering to <span class="u">Home</span></span></a>
+                </div>
+              </div>
+              <div class="p-today" style="padding:11px 12px">
+                <div class="sk sk-line" style="width:38%;height:8px"></div>
+                <div class="sk sk-line" style="width:64%;height:13px;margin-top:9px"></div>
+                <div class="sk sk-line" style="width:46%;height:9px"></div>
+              </div>
+              <div class="p-searchblock">
+                <span class="p-label">Search the shelf</span>
+                <div class="p-search"><svg width="20" height="20" aria-hidden="true"><use href="#i-search"/></svg><span class="val">Loading…</span></div>
+              </div>
+              <div class="p-chips">
+                <span class="p-chip" style="width:62px"><span class="sk" style="width:32px;height:9px"></span></span>
+                <span class="p-chip" style="width:94px"><span class="sk" style="width:62px;height:9px"></span></span>
+                <span class="p-chip" style="width:86px"><span class="sk" style="width:54px;height:9px"></span></span>
+              </div>
+              <div class="p-shelfhead">
+                <div><h3>The shelf</h3><span class="count">fetching prices for your address</span></div>
+              </div>
+              <div class="p-grid">
+                <div class="sk-slip"><div class="sk" style="height:66px"></div><div class="sk sk-line" style="width:82%"></div><div class="sk sk-line" style="width:48%"></div><div class="sk" style="height:40px;margin-top:5px"></div></div>
+                <div class="sk-slip"><div class="sk" style="height:66px"></div><div class="sk sk-line" style="width:70%"></div><div class="sk sk-line" style="width:52%"></div><div class="sk" style="height:40px;margin-top:5px"></div></div>
+                <div class="sk-slip"><div class="sk" style="height:66px"></div><div class="sk sk-line" style="width:76%"></div><div class="sk sk-line" style="width:42%"></div><div class="sk" style="height:40px;margin-top:5px"></div></div>
+                <div class="sk-slip"><div class="sk" style="height:66px"></div><div class="sk sk-line" style="width:64%"></div><div class="sk sk-line" style="width:50%"></div><div class="sk" style="height:40px;margin-top:5px"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="stage" data-state="empty">
+            <div class="p-app">
+              <div class="p-masthead">
+                <div class="p-row1">
+                  <div class="p-brand"><span class="p-wordmark">AAGAM</span><span class="p-brandnote">Anakapalle</span></div>
+                  <div class="p-actions">
+                    <button class="p-iconbtn" type="button" aria-label="Notifications, 1 unread"><svg width="19" height="19" aria-hidden="true"><use href="#i-bell"/></svg></button>
+                    <button class="p-iconbtn p-iconbtn--wide" type="button" aria-label="Cart, 2 items"><svg width="19" height="19" aria-hidden="true"><use href="#i-cart"/></svg><span class="n" aria-hidden="true">2</span></button>
+                  </div>
+                </div>
+                <div class="p-subrow">
+                  <span class="p-date">Sun 30 Nov</span>
+                  <a class="p-addr" href="#address"><svg width="15" height="15" aria-hidden="true"><use href="#i-pin"/></svg><span>Delivering to <span class="u">Home</span></span></a>
+                </div>
+              </div>
+              <div class="p-searchblock">
+                <label class="p-label" for="q-empty">Search the shelf</label>
+                <div class="p-search" role="search">
+                  <svg width="20" height="20" aria-hidden="true"><use href="#i-search"/></svg>
+                  <span class="val filled" id="q-empty">kesar</span>
+                  <button class="p-clear" type="button" aria-label="Clear search"><svg width="18" height="18" aria-hidden="true"><use href="#i-x"/></svg></button>
+                </div>
+              </div>
+              <div class="p-chips" role="group" aria-label="Categories">
+                <button class="p-chip" type="button" aria-pressed="true"><svg width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg>All</button>
+                <button class="p-chip" type="button" aria-pressed="false">Milk &amp; curd</button>
+                <button class="p-chip" type="button" aria-pressed="false">Rice &amp; dal</button>
+              </div>
+              <div class="p-empty" role="status">
+                <div class="glyph"><svg width="25" height="25" aria-hidden="true"><use href="#i-search"/></svg></div>
+                <h4>Nothing matches “kesar”</h4>
+                <p>We stock 28 items in Anakapalle. Try one of these, or clear the search.</p>
+                <div class="p-sugg">
+                  <button class="p-chip" type="button">Milk</button>
+                  <button class="p-chip" type="button">Curd</button>
+                  <button class="p-chip" type="button">Rice</button>
+                  <button class="p-chip" type="button">Oil</button>
+                </div>
+                <div class="acts">
+                  <button class="p-btn p-btn--block" type="button">Clear search</button>
+                  <a class="p-btn p-btn--ghost" href="#categories">Browse all</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage" data-state="error">
+            <div class="p-app">
+              <div class="p-masthead">
+                <div class="p-row1">
+                  <div class="p-brand"><span class="p-wordmark">AAGAM</span><span class="p-brandnote">Anakapalle</span></div>
+                  <div class="p-actions">
+                    <button class="p-iconbtn" type="button" aria-label="Notifications"><svg width="19" height="19" aria-hidden="true"><use href="#i-bell"/></svg></button>
+                    <button class="p-iconbtn p-iconbtn--wide" type="button" aria-label="Cart, 2 items"><svg width="19" height="19" aria-hidden="true"><use href="#i-cart"/></svg><span class="n" aria-hidden="true">2</span></button>
+                  </div>
+                </div>
+                <div class="p-subrow">
+                  <span class="p-date">Sun 30 Nov</span>
+                  <a class="p-addr" href="#address"><svg width="15" height="15" aria-hidden="true"><use href="#i-pin"/></svg><span>Delivering to <span class="u">Home</span></span></a>
+                </div>
+              </div>
+              <div class="p-err" role="alert">
+                <h4>We couldn't load today's prices</h4>
+                <p>Your connection dropped at 9:41. The shelf below is what we saved at <strong>9:12</strong> — stock and prices may have moved.<span class="pin">8</span></p>
+                <div class="acts">
+                  <button class="p-btn" type="button">Try again</button>
+                  <a class="p-btn p-btn--ghost" href="#help">Check connection</a>
+                </div>
+              </div>
+              <div class="p-stale">Saved shelf · 9:12</div>
+              <div class="p-grid">
+                <article class="p-card" style="opacity:.74">
+                  <div class="p-card-img"><svg width="42" height="42" aria-hidden="true"><use href="#i-milk"/></svg></div>
+                  <div class="p-card-body">
+                    <div class="p-pname">Heritage Farm Milk</div>
+                    <div class="p-pack">500 ml · <b>₹64/L</b></div>
+                    <div class="p-pricerow"><span class="p-price">₹32</span><span class="p-mrp">MRP <s>₹38</s></span></div>
+                    <div class="p-addwrap"><button class="p-add" type="button" aria-disabled="true" disabled>Add</button></div>
+                  </div>
+                </article>
+                <article class="p-card" style="opacity:.74">
+                  <div class="p-card-img"><svg width="42" height="42" aria-hidden="true"><use href="#i-curd"/></svg></div>
+                  <div class="p-card-body">
+                    <div class="p-pname">Aavin Curd</div>
+                    <div class="p-pack">400 g cup · <b>₹90/kg</b></div>
+                    <div class="p-pricerow"><span class="p-price">₹36</span><span class="p-mrp">MRP <s>₹40</s></span></div>
+                    <div class="p-addwrap"><button class="p-add" type="button" aria-disabled="true" disabled>Add</button></div>
+                  </div>
+                </article>
+              </div>
+              <p style="margin:10px 16px 0;font:600 9.5px/1.5 var(--mono);color:var(--ink-3)">ADD STAYS DISABLED UNTIL PRICES REFRESH · THE CARD STILL OPENS THE ITEM</p>
+            </div>
+          </div>
+
+          <div class="stage" data-state="offline">
+            <div class="p-app">
+              <div class="p-offlinebar" role="status"><svg width="15" height="15" aria-hidden="true"><use href="#i-wifioff"/></svg><span>OFFLINE · SAVED SHELF 9:12</span></div>
+              <div class="p-masthead">
+                <div class="p-row1">
+                  <div class="p-brand"><span class="p-wordmark">AAGAM</span><span class="p-brandnote">Anakapalle</span></div>
+                  <div class="p-actions">
+                    <button class="p-iconbtn" type="button" aria-label="Notifications, 1 unread"><svg width="19" height="19" aria-hidden="true"><use href="#i-bell"/></svg></button>
+                    <button class="p-iconbtn p-iconbtn--wide" type="button" aria-label="Cart, 2 items"><svg width="19" height="19" aria-hidden="true"><use href="#i-cart"/></svg><span class="n" aria-hidden="true">2</span></button>
+                  </div>
+                </div>
+                <div class="p-subrow">
+                  <span class="p-date">Sun 30 Nov</span>
+                  <a class="p-addr" href="#address"><svg width="15" height="15" aria-hidden="true"><use href="#i-pin"/></svg><span>Delivering to <span class="u">Home</span></span></a>
+                </div>
+              </div>
+              <section class="p-today" aria-label="Today's delivery">
+                <div class="p-today-copy">
+                  <div class="p-slot"><span class="dot" aria-hidden="true"></span>Today · AM 6:00–7:30</div>
+                  <div class="p-items">Milk × 2 · Curd × 1</div>
+                  <div class="p-rider">Saved on this phone</div>
+                </div>
+                <div class="p-due"><div class="amt">₹100</div><div class="lbl">Due</div></div>
+                <a class="p-iconbtn" href="#plan" aria-label="Open today's plan"><svg width="18" height="18" aria-hidden="true"><use href="#i-chev"/></svg></a>
+              </section>
+              <div class="p-searchblock">
+                <label class="p-label" for="q-offline">Search the shelf</label>
+                <div class="p-search"><svg width="20" height="20" aria-hidden="true"><use href="#i-search"/></svg><span class="val" id="q-offline">milk, curd, rice, oil</span></div>
+              </div>
+              <div class="p-grid" style="padding-top:12px">
+                <article class="p-card">
+                  <div class="p-card-img"><svg width="42" height="42" aria-hidden="true"><use href="#i-milk"/></svg></div>
+                  <div class="p-card-body">
+                    <div class="p-pname">Heritage Farm Milk</div>
+                    <div class="p-pack">500 ml · <b>₹64/L</b></div>
+                    <div class="p-pricerow"><span class="p-price">₹32</span><span class="p-mrp">MRP <s>₹38</s></span></div>
+                    <div class="p-addwrap"><button class="p-add" type="button" aria-disabled="true" disabled>Reconnect to add</button></div>
+                  </div>
+                </article>
+                <article class="p-card">
+                  <div class="p-card-img"><svg width="42" height="42" aria-hidden="true"><use href="#i-curd"/></svg></div>
+                  <div class="p-card-body">
+                    <div class="p-pname">Aavin Curd</div>
+                    <div class="p-pack">400 g cup · <b>₹90/kg</b></div>
+                    <div class="p-pricerow"><span class="p-price">₹36</span><span class="p-mrp">MRP <s>₹40</s></span></div>
+                    <div class="p-addwrap"><button class="p-add" type="button" aria-disabled="true" disabled>Reconnect to add</button></div>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <nav class="p-dock" style="display:flex" aria-label="Main">
+          <a class="t" href="#home" aria-current="page"><svg width="19" height="19" aria-hidden="true"><use href="#i-home"/></svg><span class="u"></span>Home</a>
+          <a class="t" href="#categories"><svg width="19" height="19" aria-hidden="true"><use href="#i-grid"/></svg>Categories</a>
+          <a class="t" href="#cart"><svg width="19" height="19" aria-hidden="true"><use href="#i-cart"/></svg>Cart</a>
+          <a class="t" href="#orders"><svg width="19" height="19" aria-hidden="true"><use href="#i-list"/></svg>Orders</a>
+          <a class="t" href="#profile"><svg width="19" height="19" aria-hidden="true"><use href="#i-user"/></svg>Profile</a>
+        </nav>
+        <div class="fold"><span>fold · 360 × 640</span></div>
+      </div>
+      </div>
+      <p class="caption">
+        <strong>What changed, at a glance.</strong> The marketing hero that claimed “₹0 due” is now the
+        customer's own dated slip. Pack size and per-unit price are on the card, so ₹32 and ₹430 can be
+        compared. Add is a labelled 44&nbsp;pt control with a stepper, so the confirmation happens in the row you
+tapped rather than in a bar that would cover it. Search keeps its label and the layout stops collapsing while you type.
+      </p>
+      <ul class="caption">
+        <li>The first row — price, unit price and the stepper — ends at 551&nbsp;pt, inside the 640&nbsp;pt fold and above the dock.</li>
+        <li>Every money value is mono, tabular and labelled (<code>MRP</code>, <code>due on delivery</code>, <code>₹64/L</code>).</li>
+        <li>Loading, empty, error and offline are designed states, not a blank screen.</li>
+      </ul>
+    </section>
+  </div>
+  <section class="legend" aria-labelledby="legend-h">
+    <h2 id="legend-h">Nine defects, nine changes</h2>
+    <p>
+      Each pin above marks where a problem is visible. Line numbers refer to
+      <code>apps/mobile-customer/src/screens/customer/ShopScreen.tsx</code> unless another file is named.
+      The “change” line is what the redesign does; the expected effect is what it is meant to buy, not a
+      measured result.
+    </p>
+    <div class="legend-grid">
+      <article class="pin-card">
+        <h3><span class="pin">1</span> The hero asserts a money fact the app never checked</h3>
+        <p>
+          <code>L260</code> renders the static sentence “Other funded deliveries are ₹0 due.” The screen
+          never queries the customer's subscriptions — its four queries are categories, addresses,
+          products and promotions (<code>L109–L138</code>). The claim is unverifiable and often false.
+        </p>
+        <p class="fix"><b>Change:</b> the hero becomes a dated “today's delivery” slip fed by subscription
+          data the customer app already reads elsewhere, with the real balance due. With no active plan the
+          same slip reads “No subscription yet — start a daily milk plan”.</p>
+      </article>
+      <article class="pin-card">
+        <h3><span class="pin">2</span> Nothing purchasable is above the fold</h3>
+        <p>
+          Summing the StyleSheet heights (<code>L285–L315</code>): header 76 + hero 106 + hero carousel 210
+          (<code>PromotionCarousel.tsx</code> heroCard 190 + dots) + search 70 + offers 225 + section heading
+          45 + category rail 132 + section heading 45 + collections 157 + section head 37 <strong>1,099&nbsp;pt</strong> before the first product card — measured in this artifact. The category
+          rail alone starts at 744&nbsp;pt.
+        </p>
+        <p class="fix"><b>Change:</b> masthead + today slip + labelled search + chips + shelf header: the shelf
+          header lands at 302&nbsp;pt, the first card at 352&nbsp;pt, and its add control ends at 551&nbsp;pt —
+          inside the 640&nbsp;pt fold and above the tab dock, which is redrawn as a 56&nbsp;pt inset bar
+          (was a 74&nbsp;pt floating pill occupying 526–600&nbsp;pt).</p>
+      </article>
+      <article class="pin-card">
+        <h3><span class="pin">3</span> Pack size is replaced by a marketing phrase</h3>
+        <p>
+          <code>L73</code>: <code>product.unit || product.quantityLabel || 'Fresh everyday essential'</code>.
+          <code>Product</code> has neither column (<code>schema.prisma:157–182</code> — only
+          <code>weightGrams</code>), while <code>ProductDetailScreen.tsx:104</code> reads
+          <code>details.weight</code> first. On the shop card the pack size is therefore almost always the
+          fallback sentence, so ₹32 and ₹430 cannot be compared.
+        </p>
+        <p class="fix"><b>Change:</b> read <code>details.weight || weightGrams</code>, print it under the
+          name, and print a derived per-unit price (<code>₹64/L</code>) on the same line.</p>
+      </article>
+      <article class="pin-card">
+        <h3><span class="pin">4</span> Money is printed raw and unlabelled</h3>
+        <p>
+          <code>L55–L57</code> recompute the discount in the client from floats; <code>L77</code> prints
+          <code>₹{sellingPrice}</code> with no formatter — unlike <code>CartScreen.tsx:13</code> and
+          <code>OrderDetailScreen.tsx:22</code>, which use <code>toLocaleString('en-IN')</code>. The struck
+          MRP has no “MRP” label and is <code>#94A3B8</code> at 11&nbsp;pt = <strong>2.56:1</strong>
+          (<code>L306</code>). The API already returns <code>pricePaise</code>, <code>mrpPaise</code> and
+          <code>discountPercent</code> (<code>product.service.ts:125–128</code>) and all three are discarded.
+        </p>
+        <p class="fix"><b>Change:</b> one money formatter, mono tabular figures, a labelled
+          <code>MRP ₹38</code>, the server's <code>discountPercent</code>, and a per-unit line. The lowest
+          text pair in the proposed palette is 5.2:1.</p>
+      </article>
+      <article class="pin-card">
+        <h3><span class="pin">5</span> Add is 39&nbsp;pt, icon-only, and barely acknowledged</h3>
+        <p>
+          <code>L80</code> is a <code>Plus</code> glyph in a <code>39 × 39</code> circle (<code>L306</code>
+          <code>add</code>), below the 44&nbsp;pt minimum. The only confirmation is a 9&nbsp;pt “in cart”
+          badge (<code>L69</code>, <code>L306</code> <code>inCartText</code>); the cart lives in a tab about
+          600&nbsp;pt away (<code>CustomerBottomNav.tsx:22–27</code>), and the header cart styles
+          <code>cartButton</code>/<code>cartBadge</code> (<code>L294–L296</code>) plus <code>cartCount</code>
+          (<code>L168</code>) are computed and never rendered.
+        </p>
+        <p class="fix"><b>Change:</b> a labelled 44&nbsp;pt Add, a −/qty/+ stepper at 44&nbsp;pt per button,
+          and the masthead cart count updating in place (with an <code>aria-live</code> announcement) — the stepper itself is the confirmation, so no overlay covers the row you just tapped.</p>
+      </article>
+      <article class="pin-card">
+        <h3><span class="pin">6</span> Search has no name, and typing rebuilds the page</h3>
+        <p>
+          <code>L221</code> is a <code>TextInput</code> with a <code>placeholder</code> and no
+          <code>accessibilityLabel</code>; <code>placeholderTextColor="#94A3B8"</code> is 2.56:1. The
+          <code>homeMode</code> flag (<code>L163</code>) flips on <code>debouncedQuery</code>, swapping the
+          FlatList <code>key</code> from <code>home-categories</code> to <code>product-grid</code>
+          (<code>L278–L281</code>) — so 350&nbsp;ms after the first keystroke
+          (<code>shopSearch.ts:1</code>) the hero, both rails and the scroll position are replaced.
+        </p>
+        <p class="fix"><b>Change:</b> a real visible label with the placeholder demoted to example text;
+          results replace only the shelf region, so the masthead, the slip and the scroll position survive.</p>
+      </article>
+      <article class="pin-card">
+        <h3><span class="pin">7</span> Selection is colour-only, and sort is a blind cycle</h3>
+        <p>
+          <code>L190–L195</code> gives the category tile no <code>accessibilityRole</code> and no
+          <code>accessibilityState</code>; <code>categoryTileActive</code> (<code>L305</code>) changes only
+          border colour, fill and <code>scale(1.02)</code> — colour and scale alone (WCAG 1.4.1).
+          <code>cycleSort</code> (<code>L164–L167</code>) advances five sort modes on each tap with no menu,
+          and because <code>homeMode</code> requires <code>sort === 'newest'</code> (<code>L163</code>),
+          sorting also locks you out of the home layout until you cycle four more times.
+        </p>
+        <p class="fix"><b>Change:</b> chips with <code>aria-pressed</code>, a check glyph and a text label;
+          a visible “Sort: Newest” button opening a five-option menu with radio semantics. Sorting no longer
+          changes which layout you are in.</p>
+      </article>
+      <article class="pin-card">
+        <h3><span class="pin">8</span> Loading and error discard the screen; offline is silent</h3>
+        <p>
+          <code>L276</code> returns a bare spinner — no masthead, no search, no skeleton. <code>L277</code>
+          returns “Failed to load products.” + “Try again”, dropping the address and the search box. The
+          stale-data notice renders only when <code>!homeMode</code> (<code>L270</code>), so on Home a failed
+          refresh is invisible (<code>L147–L149</code>). There is no online/offline handling anywhere in the
+          file.
+        </p>
+        <p class="fix"><b>Change:</b> skeletons inside the real chrome; an error slip that keeps the
+          masthead and labels the saved shelf with its timestamp; an offline bar with “Reconnect to add” on
+          the Add control.</p>
+      </article>
+      <article class="pin-card">
+        <h3><span class="pin">9</span> The type scale bottoms out at 8–10&nbsp;pt</h3>
+        <p>
+          <code>L315</code> <code>trustText: 8</code>, <code>L306</code> <code>inCartText: 9</code>,
+          <code>L302</code> <code>subscriptionHeroEyebrow: 9</code>, <code>L306</code>
+          <code>discount / stock / out / ratingText: 10</code>, <code>L296</code>
+          <code>cartBadgeText: 10</code>. The hero eyebrow <code>#BFEADA</code> on <code>#0C7659</code> is
+          <strong>4.26:1</strong> at 9&nbsp;pt (<code>L302</code>).
+        </p>
+        <p class="fix"><b>Change:</b> an 11&nbsp;pt floor for any label, 13–14&nbsp;pt body, 9&nbsp;pt mono
+          reserved for uppercase eyebrows that are repeated in the accessible name — and every text pair
+          ≥ 4.5:1.</p>
+      </article>
+    </div>
+    <dl class="measure">
+      <div><dt>First add control</dt><dd>507–551 pt<small>proposed, measured at 360&nbsp;px; clears the 640&nbsp;pt fold and the tab dock (558&nbsp;pt)</small></dd></div>
+      <div><dt>First card, before → after</dt><dd>1,099 → 352 pt<small>same artifact, same 360&nbsp;px width</small></dd></div>
+      <div><dt>Add / stepper target</dt><dd>44 × 44 pt<small>WCAG 2.5.5 minimum is 44 × 44</small></dd></div>
+      <div><dt>Smallest text</dt><dd>11 pt<small>labels; 9 pt mono eyebrows only, repeated in the accessible name</small></dd></div>
+      <div><dt>Lowest text contrast</dt><dd>5.19 : 1<small>ink-3 #606B64 on paper #FBF7EE</small></dd></div>
+      <div><dt>Money contrast</dt><dd>6.02 : 1<small>stamp #B3341F on slip #FFFDF7</small></dd></div>
+      <div><dt>Focus ring</dt><dd>3 px · 2 px offset<small>:focus-visible only, #1D4ED8</small></dd></div>
+      <div><dt>Reduced motion</dt><dd>0 animations<small>shimmer and transitions disabled under prefers-reduced-motion</small></dd></div>
+      <div><dt>Tab dock</dt><dd>74 → 56 pt<small>inset bar; the floating pill overlapped the first row on a 640&nbsp;pt phone</small></dd></div>
+      <div><dt>Category rail</dt><dd>scroll + fade<small>named group, edge fade signals more chips; every chip is keyboard reachable</small></dd></div>
+    </dl>
+  </section>
+
+  <footer class="docfoot">
+    <p>
+      This page is a static design artifact: one HTML file, inline CSS, no scripts, no build step, and no
+      network dependency except the Fraunces webfont (the stack falls back to Georgia / Iowan Old Style).
+      The “current” column is a reconstruction from <code>ShopScreen.tsx</code> and its StyleSheet — every
+      height, colour and string is quoted from the source — not a device screenshot.
+    </p>
+    <p>
+      Generated by an AI agent (OpenHands) on behalf of Saikumar-bali as a design discussion starting point.
+      It changes no application code; the numbers in the legend are computed from the source and from this
+      artifact's own box model.
+    </p>
+  </footer>
+</main>
+</body>
+</html>
